@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>花花</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    }
+
+    .pet-container {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      position: relative;
+    }
+
+    .action-bar {
+      display: none;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px;
+      padding: 6px 8px;
+      margin-bottom: 4px;
+      background: rgba(255, 255, 255, 0.92);
+      border-radius: 20px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+      max-width: 100%;
+      -webkit-app-region: no-drag;
+    }
+
+    .pet-container:hover .action-bar,
+    .action-bar:hover,
+    .action-bar.visible {
+      display: flex;
+    }
+
+    .action-btn {
+      border: none;
+      background: #fff5f7;
+      color: #e84393;
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, transform 0.1s;
+      -webkit-app-region: no-drag;
+    }
+
+    .action-btn:hover {
+      background: #ffe0eb;
+      transform: scale(1.05);
+    }
+
+    .action-btn.danger {
+      color: #636e72;
+    }
+
+    .action-btn.danger:hover {
+      background: #f0f0f0;
+    }
+
+    .chat-bubble {
+      display: none;
+      position: absolute;
+      top: -40;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #fff;
+      color: #2d3436;
+      font-size: 12px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+      max-width: 90%;
+      text-align: center;
+      line-height: 1.4;
+      z-index: 10;
+      pointer-events: none;
+      -webkit-app-region: no-drag;
+    }
+
+    .chat-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-left: 6px solid transparent;
+      border-right: 6px solid transparent;
+      border-top: 6px solid #fff;
+    }
+
+    .chat-bubble.show {
+      display: block;
+      animation: bubbleIn 0.25s ease;
+    }
+
+    @keyframes bubbleIn {
+      from { opacity: 0; transform: translateX(-50%) translateY(6px); }
+      to { opacity: 1; transform: translateX(-50%) translateY(0); }
+    }
+
+    .pet-body {
+      position: relative;
+      cursor: grab;
+      -webkit-app-region: drag;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pet-body:active {
+      cursor: grabbing;
+    }
+
+    .pet-media {
+      display: block;
+      object-fit: contain;
+      pointer-events: none;
+      border-radius: 8px;
+    }
+
+    .pet-media.hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="pet-container" id="petContainer">
+    <div class="chat-bubble" id="chatBubble"></div>
+    <div class="action-bar" id="actionBar">
+      <button class="action-btn" data-action="eat">吃饭饭</button>
+      <button class="action-btn" data-action="sleep">睡觉觉</button>
+      <button class="action-btn" data-action="play">玩一会</button>
+      <button class="action-btn" data-action="sport">运动下</button>
+      <button class="action-btn" data-action="hello">打招呼</button>
+      <button class="action-btn" data-action="settings">设置</button>
+      <button class="action-btn danger" data-action="quit">退出</button>
+    </div>
+    <div class="pet-body" id="petBody">
+      <img class="pet-media" id="petImg" alt="花花">
+      <video class="pet-media hidden" id="petVideo" muted loop playsinline></video>
+    </div>
+  </div>
+
+  <script>
+    const ACTION_DURATION = 4000;
+    const BUBBLE_DURATION = 3000;
+
+    const petImg = document.getElementById('petImg');
+    const petVideo = document.getElementById('petVideo');
+    const chatBubble = document.getElementById('chatBubble');
+    const actionBar = document.getElementById('actionBar');
+    const petBody = document.getElementById('petBody');
+
+    let chatMessages = [];
+    let petSize = 150;
+    let actionTimer = null;
+    let bubbleTimer = null;
+    let isPlayingAction = false;
+
+    function applyPetSize(size) {
+      petSize = size;
+      petImg.style.width = size + 'px';
+      petImg.style.height = size + 'px';
+      petVideo.style.width = size + 'px';
+      petVideo.style.height = size + 'px';
+    }
+
+    function showMedia(type, src) {
+      if (type === 'gif') {
+        petVideo.classList.add('hidden');
+        petVideo.pause();
+        petVideo.removeAttribute('src');
+        petImg.classList.remove('hidden');
+        petImg.src = src;
+      } else {
+        petImg.classList.add('hidden');
+        petImg.removeAttribute('src');
+        petVideo.classList.remove('hidden');
+        petVideo.src = src;
+        petVideo.load();
+        petVideo.play().catch(() => {});
+      }
+    }
+
+    function loadAsset(data) {
+      showMedia(data.type, data.src);
+    }
+
+    function clearActionTimer() {
+      if (actionTimer) {
+        clearTimeout(actionTimer);
+        actionTimer = null;
+      }
+    }
+
+    async function playAction(action) {
+      clearActionTimer();
+      isPlayingAction = true;
+
+      const data = await window.electronAPI.getAssetForAction(action);
+      loadAsset(data);
+
+      actionTimer = setTimeout(async () => {
+        isPlayingAction = false;
+        const random = await window.electronAPI.getRandomAsset();
+        loadAsset(random);
+      }, ACTION_DURATION);
+    }
+
+    function showRandomChat() {
+      if (!chatMessages.length) return;
+
+      const text = chatMessages[Math.floor(Math.random() * chatMessages.length)];
+      chatBubble.textContent = text;
+      chatBubble.classList.add('show');
+
+      if (bubbleTimer) clearTimeout(bubbleTimer);
+      bubbleTimer = setTimeout(() => {
+        chatBubble.classList.remove('show');
+      }, BUBBLE_DURATION);
+    }
+
+    actionBar.querySelectorAll('.action-btn').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const action = btn.dataset.action;
+
+        if (action === 'settings') {
+          window.electronAPI.openPanel();
+          return;
+        }
+        if (action === 'quit') {
+          window.electronAPI.quitApp();
+          return;
+        }
+        playAction(action);
+        if (action === 'hello') {
+          showRandomChat();
+        }
+      });
+    });
+
+    petBody.addEventListener('click', (e) => {
+      if (e.target.closest('.action-bar')) return;
+      showRandomChat();
+    });
+
+    petBody.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      window.electronAPI.openPanel();
+    });
+
+    let hideBarTimer = null;
+    const petContainer = document.getElementById('petContainer');
+
+    petContainer.addEventListener('mouseleave', () => {
+      hideBarTimer = setTimeout(() => {
+        actionBar.classList.remove('visible');
+      }, 300);
+    });
+
+    petContainer.addEventListener('mouseenter', () => {
+      if (hideBarTimer) {
+        clearTimeout(hideBarTimer);
+        hideBarTimer = null;
+      }
+    });
+
+    window.electronAPI.onLoadAsset((data) => {
+      if (!isPlayingAction) {
+        loadAsset(data);
+        if (data.petSize) applyPetSize(data.petSize);
+      }
+    });
+
+    window.electronAPI.onPetSizeChanged((size) => {
+      applyPetSize(size);
+    });
+
+    window.electronAPI.onAssetUpdated(() => {});
+
+    window.electronAPI.onChatMessagesUpdated((messages) => {
+      chatMessages = messages;
+    });
+
+    async function init() {
+      const settings = await window.electronAPI.getSettings();
+      chatMessages = settings.chatMessages;
+      applyPetSize(settings.petSize);
+    }
+
+    init();
+  </script>
+</body>
+</html>

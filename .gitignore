@@ -1,0 +1,8 @@
+@'
+node_modules/
+dist/
+build/
+*.log
+.DS_Store
+npm-debug.log
+'@ | Out-File .gitignore -Encoding utf8

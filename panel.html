@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>花花控制面板</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+      background: #fafafa;
+      color: #2d3436;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .tabs {
+      display: flex;
+      background: #fff;
+      border-bottom: 1px solid #e0e0e0;
+      padding: 0 12px;
+      -webkit-app-region: drag;
+    }
+
+    .tab-btn {
+      border: none;
+      background: none;
+      padding: 14px 18px;
+      font-size: 14px;
+      color: #636e72;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s, border-color 0.15s;
+      -webkit-app-region: no-drag;
+    }
+
+    .tab-btn.active {
+      color: #e84393;
+      border-bottom-color: #e84393;
+      font-weight: 600;
+    }
+
+    .tab-btn:hover {
+      color: #e84393;
+    }
+
+    .tab-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px;
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      color: #2d3436;
+    }
+
+    .asset-card {
+      background: #fff;
+      border: 1px solid #eee;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .asset-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .asset-card-header h3 {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .asset-badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      background: #f0f0f0;
+      color: #636e72;
+    }
+
+    .asset-badge.custom {
+      background: #ffe0eb;
+      color: #e84393;
+    }
+
+    .asset-preview {
+      width: 100%;
+      height: 100px;
+      background: #f8f8f8;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .asset-preview img,
+    .asset-preview video {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .asset-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn {
+      border: none;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    .btn-primary {
+      background: #e84393;
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: #d63384;
+    }
+
+    .btn-danger {
+      background: #fff;
+      color: #e17055;
+      border: 1px solid #fab1a0;
+    }
+
+    .btn-danger:hover {
+      background: #fff5f2;
+    }
+
+    .btn-danger:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .chat-list {
+      list-style: none;
+    }
+
+    .chat-item {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+      align-items: center;
+    }
+
+    .chat-item input {
+      flex: 1;
+      padding: 8px 12px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .chat-item input:focus {
+      border-color: #e84393;
+    }
+
+    .btn-icon {
+      width: 32px;
+      height: 32px;
+      border: none;
+      border-radius: 8px;
+      background: #fff0f3;
+      color: #e84393;
+      font-size: 18px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .btn-icon.delete {
+      color: #e17055;
+      background: #fff5f2;
+    }
+
+    .add-chat-row {
+      margin-top: 12px;
+    }
+
+    .setting-row {
+      background: #fff;
+      border: 1px solid #eee;
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .setting-row label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: #e84393;
+    }
+
+    .slider-value {
+      font-size: 14px;
+      color: #e84393;
+      font-weight: 600;
+      min-width: 48px;
+      text-align: right;
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .toggle {
+      position: relative;
+      width: 44px;
+      height: 24px;
+    }
+
+    .toggle input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      background: #ccc;
+      border-radius: 24px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .toggle-slider::before {
+      content: '';
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform 0.2s;
+    }
+
+    .toggle input:checked + .toggle-slider {
+      background: #e84393;
+    }
+
+    .toggle input:checked + .toggle-slider::before {
+      transform: translateX(20px);
+    }
+
+    .hint {
+      font-size: 12px;
+      color: #b2bec3;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="assets">素材管理</button>
+    <button class="tab-btn" data-tab="chat">闲聊文本编辑</button>
+    <button class="tab-btn" data-tab="display">显示设置</button>
+  </div>
+
+  <div class="tab-content active" id="tab-assets">
+    <div class="section-title">动作素材配置</div>
+    <div id="assetList"></div>
+  </div>
+
+  <div class="tab-content" id="tab-chat">
+    <div class="section-title">闲聊文案</div>
+    <ul class="chat-list" id="chatList"></ul>
+    <div class="add-chat-row">
+      <button class="btn btn-primary" id="addChatBtn">+ 新增文案</button>
+    </div>
+    <p class="hint">修改后即时生效，单击宠物即可随机展示</p>
+  </div>
+
+  <div class="tab-content" id="tab-display">
+    <div class="setting-row">
+      <label>宠物尺寸</label>
+      <div class="slider-row">
+        <input type="range" id="sizeSlider" min="80" max="300" value="150">
+        <span class="slider-value" id="sizeValue">150px</span>
+      </div>
+    </div>
+
+<script>
+const ACTION_ORDER = ['eat', 'sleep', 'play', 'sport', 'hello'];
+let settings = null;
+
+function toFileUrl(filePath) {
+  return 'file:///' + filePath.replace(/\\/g, '/');
+}
+
+function switchTab(tabId) {
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.tab === tabId);
+  });
+  document.querySelectorAll('.tab-content').forEach((panel) => {
+    panel.classList.toggle('active', panel.id === `tab-${tabId}`);
+  });
+}
+
+document.querySelectorAll('.tab-btn').forEach((btn) => {
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+
+function renderAssetPreview(container, src, type) {
+  container.innerHTML = '';
+  if (type === 'gif') {
+    const img = document.createElement('img');
+    img.src = toFileUrl(src);
+    container.appendChild(img);
+  } else {
+    const video = document.createElement('video');
+    video.src = toFileUrl(src);
+    video.muted = true;
+    video.loop = true;
+    video.autoplay = true;
+    video.playsInline = true;
+    container.appendChild(video);
+  }
+}
+
+function renderAssets() {
+  const list = document.getElementById('assetList');
+  list.innerHTML = '';
+
+  ACTION_ORDER.forEach((action) => {
+    const info = settings.assets[action];
+    const card = document.createElement('div');
+    card.className = 'asset-card';
+    card.innerHTML = `
+      <div class="asset-card-header">
+        <h3>${info.label}</h3>
+        <span class="asset-badge ${info.custom ? 'custom' : ''}">${info.custom ? '自定义' : '内置'}</span>
+      </div>
+      <div class="asset-preview" id="preview-${action}"></div>
+      <div class="asset-actions">
+        <button class="btn btn-primary" data-upload="${action}">上传素材</button>
+        <button class="btn btn-danger" data-delete="${action}" ${info.custom ? '' : 'disabled'}>删除自定义</button>
+      </div>
+    `;
+    list.appendChild(card);
+
+    const preview = card.querySelector(`#preview-${action}`);
+    renderAssetPreview(preview, info.current, info.type);
+  });
+
+  list.querySelectorAll('[data-upload]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const action = btn.dataset.upload;
+      try {
+        await window.electronAPI.uploadAsset(action);
+        await refreshSettings();
+      } catch (err) {
+        alert(err.message || '上传失败');
+      }
+    });
+  });
+
+  list.querySelectorAll('[data-delete]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const action = btn.dataset.delete;
+      if (!settings.assets[action].custom) return;
+      try {
+        await window.electronAPI.deleteAsset(action);
+        await refreshSettings();
+      } catch (err) {
+        alert(err.message || '删除失败');
+      }
+    });
+  });
+}
+
+function saveChatFromDOM() {
+  const inputs = document.querySelectorAll('#chatList .chat-item input');
+  const messages = Array.from(inputs).map((input) => input.value);
+  window.electronAPI.saveChatMessages(messages);
+}
+
+function renderChat() {
+  const list = document.getElementById('chatList');
+  list.innerHTML = '';
+
+  settings.chatMessages.forEach((text, index) => {
+    const li = document.createElement('li');
+    li.className = 'chat-item';
+    li.innerHTML = `
+      <input type="text" value="${escapeHtml(text)}" data-index="${index}">
+      <button class="btn-icon delete" data-remove="${index}" title="删除">×</button>
+    `;
+    list.appendChild(li);
+  });
+
+  list.querySelectorAll('input').forEach((input) => {
+    input.addEventListener('change', saveChatFromDOM);
+    input.addEventListener('blur', saveChatFromDOM);
+  });
+
+  list.querySelectorAll('[data-remove]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const index = Number(btn.dataset.remove);
+      settings.chatMessages.splice(index, 1);
+      window.electronAPI.saveChatMessages(settings.chatMessages).then((msgs) => {
+        settings.chatMessages = msgs;
+        renderChat();
+      });
+    });
+  });
+}
+
+function escapeHtml(str) {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+document.getElementById('addChatBtn').addEventListener('click', () => {
+  settings.chatMessages.push('新的闲聊文案');
+  window.electronAPI.saveChatMessages(settings.chatMessages).then((msgs) => {
+    settings.chatMessages = msgs;
+    renderChat();
+  });
+});
+
+const sizeSlider = document.getElementById('sizeSlider');
+const sizeValue = document.getElementById('sizeValue');
+
+sizeSlider.addEventListener('input', () => {
+  sizeValue.textContent = sizeSlider.value + 'px';
+});
+
+sizeSlider.addEventListener('change', async () => {
+  const size = await window.electronAPI.setPetSize(Number(sizeSlider.value));
+  sizeSlider.value = size;
+  sizeValue.textContent = size + 'px';
+});
+
+function renderDisplay() {
+  sizeSlider.value = settings.petSize;
+  sizeValue.textContent = settings.petSize + 'px';
+}
+
+async function refreshSettings() {
+  settings = await window.electronAPI.getSettings();
+  renderAssets();
+  renderChat();
+  renderDisplay();
+}
+
+refreshSettings();
+</script>
+</body>
+</html>
